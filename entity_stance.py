@@ -1,3 +1,4 @@
+import config
 from nli_model import classify
 
 KINDS = ("support", "oppose", "neutral")
@@ -23,17 +24,17 @@ def stance_to_entity(text: str, entity: str):
     return stance_to_entity_batch([text], entity)[0]
 
 
-def combine_two_entities(entity_a, stance_a, score_a, entity_b, stance_b, score_b, thresh=0.60):
-    # Direct support labels
-    if stance_a == "support" and score_a >= thresh:
-        return f"pro-{entity_a}", score_a
-    if stance_b == "support" and score_b >= thresh:
-        return f"pro-{entity_b}", score_b
-
-    # Direct oppose labels
-    if stance_a == "oppose" and score_a >= thresh:
-        return f"anti-{entity_a}", score_a
-    if stance_b == "oppose" and score_b >= thresh:
-        return f"anti-{entity_b}", score_b
-
+def combine_two_entities(entity_a, stance_a, score_a, entity_b, stance_b, score_b,
+                         thresh=None):
+    """The most confident pro/anti call toward either entity wins.
+    Calls below `thresh` don't count, so unsure comments end up neutral."""
+    thresh = config.MIN_CONFIDENCE if thresh is None else thresh
+    calls = [
+        (score, f"{'pro' if stance == 'support' else 'anti'}-{entity}")
+        for entity, stance, score in ((entity_a, stance_a, score_a), (entity_b, stance_b, score_b))
+        if stance in ("support", "oppose") and score >= thresh
+    ]
+    if calls:
+        score, label = max(calls)
+        return label, score
     return "neutral", max(score_a, score_b)

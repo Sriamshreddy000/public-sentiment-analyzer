@@ -1,3 +1,4 @@
+import config
 from nli_model import classify
 
 # Zero-shot classifier (facebook/bart-large-mnli): works without training.
@@ -14,8 +15,15 @@ def _labels(target: str):
 
 
 def stance_toward_target_batch(texts: list[str], target: str):
-    """Returns [(support|oppose|neutral, score), ...] for each text."""
-    return [(KINDS[i], score) for i, score in classify(texts, _labels(target))]
+    """Returns [(support|oppose|neutral, score), ...] for each text.
+    support/oppose below config.MIN_CONFIDENCE become neutral (the model is unsure)."""
+    out = []
+    for i, score in classify(texts, _labels(target)):
+        kind = KINDS[i]
+        if kind != "neutral" and score < config.MIN_CONFIDENCE:
+            kind = "neutral"
+        out.append((kind, score))
+    return out
 
 
 def stance_toward_target(text: str, target: str):

@@ -13,11 +13,46 @@ ALIASES = {
     "US Navy": "US",
     "U.S. Navy": "US",
     "Iranian": "Iran",
+    # spelling variants
+    "Zelensky": "Zelenskyy",
+    "Zelenskiy": "Zelenskyy",
+    # capitals / seats of government stand for their country
+    "Moscow": "Russia",
+    "Kremlin": "Russia",
+    "the Kremlin": "Russia",
+    "Kyiv": "Ukraine",
+    "Kiev": "Ukraine",
+    "Washington": "US",
+    "White House": "US",
+    "the White House": "US",
+    "Beijing": "China",
+    "Tehran": "Iran",
+    "United Kingdom": "UK",
+    "U.K.": "UK",
 }
+
+# Entities on the same side: a leader, their country and its territories.
+# Only one entity per side is kept, so a topic is never "Russia vs Putin"
+# and the second slot goes to a genuinely different actor.
+SIDES = {
+    "Russia": {"russia", "putin", "lavrov", "peskov", "medvedev"},
+    "Ukraine": {"ukraine", "zelenskyy"},
+    "US": {"us", "usa"},
+    "China": {"china", "xi", "xi jinping"},
+    "Iran": {"iran", "khamenei", "pezeshkian"},
+    "Israel": {"israel", "netanyahu", "idf"},
+    "UK": {"uk", "britain", "great britain", "starmer", "falklands", "falkland islands"},
+    "France": {"france", "macron"},
+    "Germany": {"germany", "merz"},
+}
+_SIDE_OF = {name: side for side, names in SIDES.items() for name in names}
 
 def normalize(e: str) -> str:
     e = (e or "").strip()
     return ALIASES.get(e, e)
+
+def side_of(e: str) -> str:
+    return _SIDE_OF.get(e.lower(), e.lower())
 
 def pick_two_entities(entities):
     # Prefer likely "actors" — geopolitics tends to be ORG/GPE not random phrases.
@@ -50,11 +85,11 @@ def pick_two_entities(entities):
 
         cleaned.append(e2)
 
-    # dedupe preserve order
+    # dedupe preserve order (one entity per side: Putin and Russia count once)
     deduped = []
     seen = set()
     for e in cleaned:
-        k = e.lower()
+        k = side_of(e)
         if k in seen:
             continue
         seen.add(k)

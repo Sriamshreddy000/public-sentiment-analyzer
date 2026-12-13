@@ -181,7 +181,7 @@ pip install -r requirements.txt
 Install the spaCy English model:
 
 ```bash
-python -m spacy download en_core_web_sm
+python -m spacy download en_core_web_lg
 ```
 
 ## Running the Project

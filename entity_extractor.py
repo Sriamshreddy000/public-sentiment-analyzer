@@ -1,6 +1,13 @@
 import spacy
 
-nlp = spacy.load("en_core_web_sm")
+# The large model finds far more people than the small one
+# (e.g. "Trump" and "Zelenskyy" in "Trump urged Zelenskyy to go to Moscow...").
+try:
+    nlp = spacy.load("en_core_web_lg")
+except OSError:
+    print("en_core_web_lg not installed; falling back to en_core_web_sm "
+          "(run: python -m spacy download en_core_web_lg)", flush=True)
+    nlp = spacy.load("en_core_web_sm")
 
 def extract_entities(text):
     doc = nlp(text)
@@ -13,4 +20,4 @@ def extract_entities(text):
     # remove duplicates
     entities = list(dict.fromkeys(entities))
 
-    return entities[:3]  # keep top 3
+    return entities[:5]  # extra candidates, since same-side ones get merged later

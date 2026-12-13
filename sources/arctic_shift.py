@@ -19,7 +19,7 @@ import requests
 BASE_URL = "https://arctic-shift.photon-reddit.com/api"
 HEADERS = {"User-Agent": "public-sentiment-analyzer/0.1 (personal research project)"}
 PAGE_SIZE = 100  # API maximum per request
-RETRIES = 3      # extra attempts after a failed request
+RETRIES = 5      # extra attempts after a failed request (waits 2, 4, 8, 16, 32s)
 RETRYABLE = {429, 500, 502, 503, 504}
 
 
@@ -45,15 +45,23 @@ def _get(endpoint: str, params: dict) -> list:
         except requests.RequestException as exc:
             reason = f"could not reach Arctic Shift ({type(exc).__name__})"
         else:
-            if r.status_code == 200:
+            try:
                 body = r.json()
-                if isinstance(body, dict) and body.get("error"):
-                    raise RuntimeError(f"Arctic Shift said: {body['error']}")
+            except ValueError:
+                body = None
+            message = body.get("error") if isinstance(body, dict) else None
+            if r.status_code == 200 and not message:
                 return body.get("data") or []
-            reason = ("Arctic Shift rate limit (too many requests)" if r.status_code == 429
-                      else f"Arctic Shift returned HTTP {r.status_code}")
-            if r.status_code not in RETRYABLE:
-                break  # e.g. 400/404: retrying won't help
+            # When overloaded, Arctic Shift answers 422 {"error": "Timeout. Maybe slow down a bit"}
+            busy = bool(message) and "timeout" in message.lower()
+            if r.status_code == 429:
+                reason = "Arctic Shift rate limit (too many requests)"
+            elif message:
+                reason = f"Arctic Shift said: {message} (HTTP {r.status_code})"
+            else:
+                reason = f"Arctic Shift returned HTTP {r.status_code}"
+            if r.status_code not in RETRYABLE and not busy:
+                break  # e.g. bad parameters: retrying won't help
         if attempt < RETRIES:
             wait = _wait_seconds(r, attempt)
             print(f"{endpoint}: {reason}; retrying in {wait:.0f}s ({attempt + 1}/{RETRIES})", flush=True)

@@ -38,3 +38,12 @@ COMMENTS_PER_POST = None if _raw_comments == "all" else _int("PSA_COMMENTS", 30,
 COMMENT_ORDER = os.getenv("PSA_COMMENT_ORDER", "top")
 if COMMENT_ORDER not in ("top", "newest"):
     COMMENT_ORDER = "top"
+
+# Minimum model confidence for a comment to count as pro/anti (support/oppose).
+# Below it the comment is labeled neutral. Higher = fewer but more trustworthy
+# pro/anti labels. 0.75 removed every wrong-direction label (pro vs anti) on a
+# hand-checked sample of Reddit comments; 0.60 got about 1 in 6 backwards.
+try:
+    MIN_CONFIDENCE = max(0.34, min(0.99, float(os.getenv("PSA_MIN_CONFIDENCE", "0.75"))))
+except ValueError:
+    MIN_CONFIDENCE = 0.75
