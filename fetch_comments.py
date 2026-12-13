@@ -16,7 +16,7 @@ def _errors_table(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS fetch_errors (post_id TEXT PRIMARY KEY, reason TEXT)")
 
 def record_fetch_error(post_id: str, reason: str):
-    """Saved so the website can say why a post has no comments."""
+    """Saved so we can tell why a post has no comments."""
     with get_conn() as conn:
         _errors_table(conn)
         conn.execute("INSERT OR REPLACE INTO fetch_errors VALUES (?, ?)", (post_id, reason))

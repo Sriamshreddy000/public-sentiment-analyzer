@@ -1,7 +1,7 @@
 """Pipeline settings. Edit the defaults here for the CLI.
 
-The website's Refresh controls override them for a single run
-(the server passes them to the pipeline scripts as PSA_* environment variables).
+Each setting can also be overridden for a single run
+with a PSA_* environment variable, e.g. PSA_POSTS=5 python app.py.
 """
 import os
 
